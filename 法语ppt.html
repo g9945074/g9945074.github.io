@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>S'informer au XXIe siècle - Retro OS Final</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* --- 1. SYSTEM CORE --- */
+        :root {
+            --bg-teal: #008080;
+            --win-gray: #c0c0c0;
+            --win-blue: #000080;
+            --border-light: #fff;
+            --border-dark: #808080;
+            --border-black: #000;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+
+        body {
+            background-color: #000;
+            overflow: hidden;
+            width: 100vw; height: 100vh;
+            display: flex; justify-content: center; align-items: center;
+            font-family: 'VT323', monospace;
+        }
+
+        /* --- 2. SCALING CONTAINER (Fixes Layout Issues) --- */
+        #monitor {
+            width: 100vw; height: 100vh;
+            display: flex; justify-content: center; align-items: center;
+        }
+        
+        #desktop {
+            width: 1280px; height: 800px; /* Fixed resolution */
+            background-color: var(--bg-teal);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 50px rgba(0,0,0,0.5);
+            /* Cursor styles */
+            cursor: default;
+        }
+
+        /* Scanlines Effect */
+        .scanlines {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.1) 50%);
+            background-size: 100% 4px;
+            pointer-events: none; z-index: 9999;
+        }
+
+        /* --- 3. ICONS --- */
+        .desktop-icons {
+            position: absolute; top: 20px; left: 20px;
+            display: flex; flex-direction: column; gap: 30px; z-index: 0;
+        }
+        .icon-btn {
+            display: flex; flex-direction: column; align-items: center;
+            width: 80px; text-align: center; cursor: pointer; color: white;
+            text-shadow: 1px 1px 0 #000;
+        }
+        .icon-btn i { font-size: 3rem; margin-bottom: 5px; }
+        .icon-btn span { background: var(--win-blue); padding: 2px 4px; font-size: 1.2rem; }
+        .icon-btn:active i { transform: translate(2px, 2px); opacity: 0.8; }
+
+        /* --- 4. WINDOW SYSTEM --- */
+        .window {
+            position: absolute;
+            background: var(--win-gray);
+            border-top: 2px solid var(--border-light);
+            border-left: 2px solid var(--border-light);
+            border-right: 2px solid var(--border-black);
+            border-bottom: 2px solid var(--border-black);
+            box-shadow: 10px 10px 0 rgba(0,0,0,0.5);
+            display: flex; flex-direction: column;
+            opacity: 0; transform: scale(0.8); pointer-events: none;
+            transition: opacity 0.1s, transform 0.1s;
+        }
+        
+        .window.open { opacity: 1; transform: scale(1); pointer-events: auto; }
+
+        .title-bar {
+            background: var(--win-blue); padding: 4px 8px;
+            display: flex; justify-content: space-between; align-items: center;
+            color: white; font-weight: bold; cursor: grab;
+        }
+        .title-bar.active { background: var(--win-blue); }
+        .title-bar.inactive { background: #808080; }
+
+        .win-btn {
+            width: 16px; height: 14px; background: var(--win-gray);
+            border: 1px solid; border-color: var(--border-light) var(--border-black) var(--border-black) var(--border-light);
+            display: flex; justify-content: center; align-items: center;
+            font-size: 10px; color: black; cursor: pointer; font-family: sans-serif;
+        }
+        .win-btn:active { border-color: var(--border-black) var(--border-light) var(--border-light) var(--border-black); }
+
+        .window-content { padding: 10px; overflow: auto; flex: 1; font-size: 1.4rem; color: black; }
+
+        /* --- 5. SPECIFIC SLIDES --- */
+        
+        /* Intro (Notepad) */
+        #win-intro { width: 500px; height: 400px; top: 100px; left: 300px; }
+        .notepad { background: white; border: 2px solid #808080; height: 100%; padding: 10px; font-family: 'Courier New', monospace; overflow-y: auto; }
+        
+        /* Compare (Explorer) */
+        #win-compare { width: 800px; height: 500px; top: 50px; left: 150px; }
+        .explorer-grid { display: grid; grid-template-columns: 1fr 1fr; height: 100%; gap: 10px; }
+        .pane { border: 2px solid #808080; background: white; padding: 10px; }
+        .pane-header { background: #000080; color: white; padding: 2px 5px; margin-bottom: 10px; }
+        .file { padding: 5px; cursor: pointer; display: flex; align-items: center; gap: 10px; }
+        .file:hover { background: #000080; color: white; }
+
+        /* Errors (Fake News) */
+        .error-popup {
+            position: absolute; background: var(--win-gray);
+            border: 2px solid; border-color: var(--border-light) var(--border-black) var(--border-black) var(--border-light);
+            padding: 2px; width: 300px; z-index: 999;
+            top: 50%; left: 50%; display: none;
+            animation: shake 0.3s infinite alternate; /* 新增错误弹窗晃动动画 */
+        }
+        @keyframes shake { /* 错误弹窗晃动样式 */
+            0% { transform: translateX(0); }
+            100% { transform: translateX(5px); }
+        }
+        .error-content { padding: 20px; display: flex; align-items: center; gap: 15px; }
+        .error-icon { font-size: 30px; color: red; }
+        .error-btn { margin: 0 auto 10px; display: block; padding: 5px 20px; }
+
+        /* Antivirus (Advice) */
+        #win-advice { width: 600px; top: 150px; left: 300px; }
+        .progress-container { border: 2px solid #808080; height: 25px; margin: 20px 0; background: white; }
+        .progress-fill { height: 100%; background: #000080; width: 0%; transition: width 0.1s; }
+        .log-screen { background: black; color: #0f0; height: 150px; padding: 10px; font-family: monospace; border: 2px solid #808080; overflow-y: auto; }
+
+        /* Matrix (Algo) */
+        #win-algo { width: 100%; height: 100%; top: 0; left: 0; border: none; background: black; z-index: 2000; }
+        .matrix-content { 
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); 
+            text-align: center; color: #0f0; border: 2px solid #0f0; padding: 40px; box-shadow: 0 0 20px #0f0;
+            background: rgba(0,0,0,0.9); z-index: 2;
+        }
+        /* 矩阵雨动画样式 */
+        .matrix-rain {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+            background: #000;
+        }
+        .matrix-column {
+            position: absolute;
+            width: 16px;
+            height: 100%;
+            color: #0f0;
+            font-family: 'VT323', monospace;
+            font-size: 16px;
+            text-shadow: 0 0 5px #0f0;
+            animation: rain linear infinite;
+        }
+        @keyframes rain {
+            0% { transform: translateY(-100%); }
+            100% { transform: translateY(100%); }
+        }
+
+        /* Shutdown (End) */
+        #win-end { width: 400px; top: 200px; left: 400px; }
+        .shutdown-menu { display: flex; flex-direction: column; gap: 10px; padding: 20px; }
+
+        /* --- 6. TASKBAR --- */
+        .taskbar {
+            position: absolute; bottom: 0; left: 0; width: 100%; height: 40px;
+            background: var(--win-gray); border-top: 2px solid var(--border-light);
+            display: flex; align-items: center; padding: 2px 5px; z-index: 5000;
+        }
+        .start-button {
+            display: flex; align-items: center; gap: 5px;
+            font-weight: bold; padding: 5px 10px;
+            border: 2px solid; border-color: var(--border-light) var(--border-black) var(--border-black) var(--border-light);
+            box-shadow: 1px 1px 0 #000; cursor: pointer;
+        }
+        .start-button:active { border-color: var(--border-black) var(--border-light) var(--border-light) var(--border-black); transform: translate(1px, 1px); }
+        .clock { margin-left: auto; border: 2px solid; border-color: var(--border-dark) var(--border-light) var(--border-light) var(--border-dark); padding: 5px 15px; background: var(--win-gray); }
+
+    </style>
+</head>
+<body>
+
+    <div id="monitor">
+        <div id="desktop">
+            <div class="scanlines"></div>
+
+            <!-- DESKTOP ICONS -->
+            <div class="desktop-icons">
+                <div class="icon-btn" ondblclick="openWindow('win-intro')" onclick="selectIcon(this)">
+                    <i class="fa-solid fa-computer"></i>
+                    <span>Intro</span>
+                </div>
+                <div class="icon-btn" ondblclick="openWindow('win-compare')" onclick="selectIcon(this)">
+                    <i class="fa-regular fa-folder-open"></i>
+                    <span>Media</span>
+                </div>
+                <div class="icon-btn" ondblclick="triggerErrors()" onclick="selectIcon(this)">
+                    <i class="fa-solid fa-bug" style="color: #ff4757;"></i>
+                    <span>Virus</span>
+                </div>
+                <div class="icon-btn" ondblclick="openWindow('win-advice')" onclick="selectIcon(this)">
+                    <i class="fa-solid fa-shield-halved" style="color: #2ed573;"></i>
+                    <span>Scan</span>
+                </div>
+                <div class="icon-btn" ondblclick="openWindow('win-algo')" onclick="selectIcon(this)">
+                    <i class="fa-solid fa-globe" style="color: #0099ff;"></i>
+                    <span>Net</span>
+                </div>
+                <div class="icon-btn" ondblclick="openWindow('win-end')" onclick="selectIcon(this)">
+                    <i class="fa-solid fa-power-off" style="color: red;"></i>
+                    <span>OFF</span>
+                </div>
+            </div>
+
+            <!-- WINDOW 1: INTRO -->
+            <div class="window open" id="win-intro" onmousedown="focusWindow(this)">
+                <div class="title-bar" onmousedown="dragStart(event, 'win-intro')">
+                    <span>README.TXT - Bloc-notes</span>
+                    <div class="win-btn" onclick="minimizeWindow('win-intro')">_</div>
+                </div>
+                <div class="window-content">
+                    <div class="notepad">
+                        <h1 style="font-family: 'Press Start 2P'; font-size: 1.5rem; text-align: center; margin-bottom: 20px;">S'INFORMER<br>AU XXIe SIÈCLE</h1>
+                        <p>>> Initialisation...</p>
+                        <p>>> Sujet: Outils, Médias, Vérité</p>
+                        <p>>> Statut: <span style="color: green; font-weight: bold;">CONNECTÉ</span></p>
+                        <br>
+                        <p>Double-cliquez sur les icônes pour explorer les dossiers.</p>
+                        <p>Glissez les fenêtres avec la barre de titre pour les déplacer.</p>
+                        <br>
+                        <p>_</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- WINDOW 2: COMPARISON -->
+            <div class="window" id="win-compare" onmousedown="focusWindow(this)">
+                <div class="title-bar" onmousedown="dragStart(event, 'win-compare')">
+                    <span>Explorateur - Comparaison</span>
+                    <div class="win-btn" onclick="closeWindow('win-compare')">X</div>
+                </div>
+                <div class="window-content" style="background: #ece9d8;">
+                    <div class="explorer-grid">
+                        <div class="pane">
+                            <div class="pane-header">C:\NUMÉRIQUE (DIGITAL)</div>
+                            <div class="file" onclick="alert('Les médias numériques diffusent l\'info en temps réel, mais sans toujours vérifier.')"><i class="fa-solid fa-bolt"></i> Vitesse_Max.exe</div>
+                            <div class="file" onclick="alert('Les notifications 24h/24 vous tiennent au courant des dernières actualités.')"><i class="fa-solid fa-bell"></i> Notifs_24h.bat</div>
+                            <div class="file" onclick="alert('La plupart des contenus numériques sont gratuits et accessibles partout.')"><i class="fa-solid fa-money-bill-1-wave"></i> Gratuit.zip</div>
+                            <hr style="margin: 10px 0;">
+                            <p style="font-size: 1rem;">> Rapide mais bruyant.</p>
+                        </div>
+                        <div class="pane">
+                            <div class="pane-header">A:\PAPIER (PAPER)</div>
+                            <div class="file" onclick="alert('Les médias papier proposent des analyses approfondies des événements.')"><i class="fa-solid fa-glasses"></i> Analyse.doc</div>
+                            <div class="file" onclick="alert('Ils offrent un recul sur les faits, pas seulement des informations instantanées.')"><i class="fa-regular fa-clock"></i> Recul.pdf</div>
+                            <div class="file" onclick="alert('Les informations sont vérifiées par des journalistes avant la publication.')"><i class="fa-solid fa-check-double"></i> Vérifié.txt</div>
+                            <hr style="margin: 10px 0;">
+                            <p style="font-size: 1rem;">> Lent mais fiable.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ERROR POPUPS CONTAINER -->
+            <div id="error-container"></div>
+
+            <!-- WINDOW 4: ANTIVIRUS -->
+            <div class="window" id="win-advice" onmousedown="focusWindow(this)">
+                <div class="title-bar" onmousedown="dragStart(event, 'win-advice')">
+                    <span>Anti-FakeNews Pro 98</span>
+                    <div class="win-btn" onclick="closeWindow('win-advice')">X</div>
+                </div>
+                <div class="window-content">
+                    <p>Analyse de la fiabilité...</p>
+                    <div class="progress-container">
+                        <div class="progress-fill" id="scan-bar"></div>
+                    </div>
+                    <div class="log-screen" id="scan-log">
+                        > Pret à scanner...<br>
+                    </div>
+                    <button style="margin-top: 10px; padding: 5px 15px; font-family: inherit; font-size: 1.2rem; cursor: pointer;" onclick="runScan()">LANCER LE SCAN</button>
+                </div>
+            </div>
+
+            <!-- WINDOW 5: ALGO -->
+            <div class="window" id="win-algo">
+                <div class="matrix-rain" id="matrix-rain"></div>
+                <div class="matrix-content">
+                    <h1 style="font-family: 'Press Start 2P'; margin-bottom: 20px; color: #0f0;">ALERTE: BULLE DE FILTRE</h1>
+                    <i class="fa-solid fa-network-wired" style="font-size: 5rem; margin-bottom: 20px;"></i>
+                    <p style="font-size: 1.5rem; margin-bottom: 10px;">L'algorithme vous isole.</p>
+                    <p>Vous ne voyez que ce que vous aimez.</p>
+                    <br>
+                    <button style="background: #0f0; color: #000; border: none; padding: 10px 30px; font-family: inherit; font-size: 1.5rem; cursor: pointer; font-weight: bold;" onclick="closeWindow('win-algo')">ÉCLATER LA BULLE</button>
+                </div>
+            </div>
+
+            <!-- WINDOW 6: SHUTDOWN -->
+            <div class="window" id="win-end" onmousedown="focusWindow(this)">
+                <div class="title-bar" onmousedown="dragStart(event, 'win-end')">
+                    <span>Arrêt du système</span>
+                    <div class="win-btn" onclick="closeWindow('win-end')">X</div>
+                </div>
+                <div class="window-content">
+                    <div class="shutdown-menu">
+                        <i class="fa-brands fa-windows" style="font-size: 4rem; color: #808080; text-align: center;"></i>
+                        <p style="text-align: center; margin-bottom: 20px;">Que voulez-vous faire ?</p>
+                        
+                        <label><input type="radio" name="opt" checked> Se déconnecter (Pause)</label>
+                        <label><input type="radio" name="opt" id="qualityOpt"> <span style="font-weight: bold; background: yellow;">Privilégier Qualité > Quantité</span></label>
+                        <label><input type="radio" name="opt"> Redémarrer le cerveau</label>
+                        
+                        <div style="display: flex; justify-content: center; gap: 10px; margin-top: 20px;">
+                            <button style="padding: 5px 20px;" onclick="endPresentation()">OK</button>
+                            <button style="padding: 5px 20px;" onclick="closeWindow('win-end')">Annuler</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TASKBAR -->
+            <div class="taskbar">
+                <div class="start-button" onclick="toggleStartMenu()">
+                    <i class="fa-brands fa-windows"></i> DÉMARRER
+                </div>
+                <div style="border-left: 2px solid gray; border-right: 2px solid white; padding: 2px 10px; margin-left: 10px;">
+                    Presentation.exe
+                </div>
+                <div class="clock" id="clock">12:00</div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // --- 1. RESOLUTION SCALER (CRITICAL FIX) ---
+        // This ensures the desktop fits ANY screen size without scrollbars
+        function fitToScreen() {
+            const desktop = document.getElementById('desktop');
+            const scale = Math.min(window.innerWidth / 1280, window.innerHeight / 800);
+            desktop.style.transform = `scale(${scale})`;
+        }
+        window.addEventListener('resize', fitToScreen);
+        fitToScreen(); // Run on load
+
+        // --- 2. WINDOW MANAGEMENT ---
+        let highestZ = 100;
+
+        function openWindow(id) {
+            const win = document.getElementById(id);
+            win.classList.add('open');
+            focusWindow(win);
+            
+            // Reset logic for specific windows
+            if(id === 'win-advice') resetScan();
+            // 新增：打开win-algo时生成矩阵雨
+            if(id === 'win-algo') createMatrixRain();
+        }
+
+        function closeWindow(id) {
+            document.getElementById(id).classList.remove('open');
+        }
+
+        function minimizeWindow(id) {
+            document.getElementById(id).classList.remove('open');
+        }
+
+        function focusWindow(el) {
+            highestZ++;
+            el.style.zIndex = highestZ;
+            // Visual toggle of active title bar
+            document.querySelectorAll('.title-bar').forEach(tb => tb.classList.remove('active'));
+            document.querySelectorAll('.title-bar').forEach(tb => tb.classList.add('inactive'));
+            
+            const bar = el.querySelector('.title-bar');
+            if(bar) {
+                bar.classList.add('active');
+                bar.classList.remove('inactive');
+            }
+        }
+
+        // --- 3. DRAGGABLE LOGIC (Refined) ---
+        let isDragging = false;
+        let currentDrag = null;
+        let dragOffset = { x:0, y:0 };
+
+        window.dragStart = function(e, id) {
+            isDragging = true;
+            currentDrag = document.getElementById(id);
+            focusWindow(currentDrag);
+            
+            const rect = currentDrag.getBoundingClientRect();
+            // Need to account for scale factor in offset calc if strictly mapping
+            // But simple relative movement works fine if we use movementX/Y or calc carefully
+            // Here is a simplified robust version for scaled elements:
+            
+            // Note: Since we scale the parent #desktop, offsetLeft works relative to unscaled coordinate space
+            dragOffset.x = e.clientX; 
+            dragOffset.y = e.clientY;
+            
+            // Store initial positions
+            currentDrag.dataset.startX = currentDrag.offsetLeft;
+            currentDrag.dataset.startY = currentDrag.offsetTop;
+        }
+
+        window.addEventListener('mousemove', (e) => {
+            if(!isDragging || !currentDrag) return;
+            
+            // Calculate delta
+            const deltaX = e.clientX - dragOffset.x;
+            const deltaY = e.clientY - dragOffset.y;
+            
+            // Adjust delta by the scale factor inverted
+            const scale = Math.min(window.innerWidth / 1280, window.innerHeight / 800);
+            
+            const newLeft = parseFloat(currentDrag.dataset.startX) + (deltaX / scale);
+            const newTop = parseFloat(currentDrag.dataset.startY) + (deltaY / scale);
+
+            // 新增：窗口边界限制，不超出桌面
+            const desktop = document.getElementById('desktop');
+            const maxLeft = desktop.offsetWidth - currentDrag.offsetWidth;
+            const maxTop = desktop.offsetHeight - currentDrag.offsetHeight;
+            const finalLeft = Math.max(0, Math.min(newLeft, maxLeft));
+            const finalTop = Math.max(0, Math.min(newTop, maxTop));
+            
+            currentDrag.style.left = finalLeft + 'px';
+            currentDrag.style.top = finalTop + 'px';
+        });
+
+        window.addEventListener('mouseup', () => {
+            isDragging = false;
+            currentDrag = null;
+        });
+
+        // --- 4. INTERACTION LOGIC ---
+
+        // Icon Selection
+        function selectIcon(el) {
+            document.querySelectorAll('.icon-btn').forEach(i => i.style.opacity = '1');
+            el.style.opacity = '0.7';
+        }
+
+        // Fake News Popups
+        function triggerErrors() {
+            const container = document.getElementById('error-container');
+            container.innerHTML = ''; // Clear prev
+            
+            const msgs = ["FAKE NEWS!", "RUMEUR DÉTECTÉE!", "SOURCE INCONNUE!", "ERREUR CRITIQUE!", "VIRUS D'OPINION!"];
+            
+            for(let i=0; i<5; i++) {
+                setTimeout(() => {
+                    const div = document.createElement('div');
+                    div.className = 'error-popup window open';
+                    div.style.display = 'block';
+                    div.style.top = (100 + i*50) + 'px';
+                    div.style.left = (200 + i*50) + 'px';
+                    div.style.zIndex = highestZ + 10 + i;
+                    div.innerHTML = `
+                        <div class="title-bar active"><span>Erreur Système</span><div class="win-btn" onclick="this.parentElement.parentElement.remove()">X</div></div>
+                        <div class="error-content">
+                            <i class="fa-solid fa-triangle-exclamation error-icon"></i>
+                            <div>${msgs[i]}</div>
+                        </div>
+                        <button class="error-btn" onclick="this.parentElement.remove()">IGNORER</button>
+                    `;
+                    container.appendChild(div);
+                }, i * 300);
+            }
+        }
+
+        // Antivirus Logic
+        function resetScan() {
+            document.getElementById('scan-bar').style.width = '0%';
+            document.getElementById('scan-bar').style.background = '#000080';
+            document.getElementById('scan-log').innerHTML = '> Pret à scanner...<br>';
+        }
+
+        function runScan() {
+            const bar = document.getElementById('scan-bar');
+            const log = document.getElementById('scan-log');
+            let width = 0;
+            const msgs = ["Vérification de la source...", "Analyse de la date...", "Comparaison des faits...", "Scan terminé."];
+            
+            log.innerHTML += "> Démarrage...<br>";
+            log.scrollTop = log.scrollHeight; // 新增：日志自动滚动
+            
+            const interval = setInterval(() => {
+                width += 2;
+                bar.style.width = width + '%';
+                
+                if(width === 30) {
+                    log.innerHTML += `> ${msgs[0]} OK<br>`;
+                    log.scrollTop = log.scrollHeight;
+                }
+                if(width === 60) {
+                    log.innerHTML += `> ${msgs[1]} OK<br>`;
+                    log.scrollTop = log.scrollHeight;
+                }
+                if(width === 80) {
+                    log.innerHTML += `> ${msgs[2]} OK<br>`;
+                    log.scrollTop = log.scrollHeight;
+                }
+                
+                if(width >= 100) {
+                    clearInterval(interval);
+                    bar.style.background = 'green';
+                    log.innerHTML += `> ${msgs[3]} <span style="color:white;background:green">SÉCURISÉ</span><br>`;
+                    log.scrollTop = log.scrollHeight;
+                }
+            }, 50);
+        }
+
+        // Clock
+        setInterval(() => {
+            const d = new Date();
+            document.getElementById('clock').innerText = d.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        }, 1000);
+
+        // 新增：补全开始菜单功能
+        function toggleStartMenu() {
+            alert("Menu DÉMARRER - Présentation: S'informer au XXIe siècle\n\nIcônes disponibles:\n• Intro: Présentation du sujet\n• Media: Comparaison médias numérique/papier\n• Virus: Détection de fake news\n• Scan: Conseils pour vérifier l'info\n• Net: Alerte sur les bulles de filtre\n• OFF: Fin de la présentation");
+        }
+
+        // 矩阵雨生成逻辑
+        function createMatrixRain() {
+            const rainContainer = document.getElementById('matrix-rain');
+            rainContainer.innerHTML = ''; // 清空原有内容
+            const desktopWidth = document.getElementById('desktop').offsetWidth;
+            const columnCount = Math.floor(desktopWidth / 16); // 按列宽16px计算列数
+
+            for (let i = 0; i < columnCount; i++) {
+                const column = document.createElement('div');
+                column.className = 'matrix-column';
+                column.style.left = `${i * 16}px`;
+                // 随机动画时长（2~8秒）
+                const duration = Math.random() * 6 + 2;
+                column.style.animationDuration = `${duration}s`;
+                // 随机延迟（0~5秒）
+                column.style.animationDelay = `${Math.random() * 5}s`;
+                
+                // 生成随机的二进制/法语字符
+                let chars = '';
+                const charCount = Math.floor(Math.random() * 20 + 10);
+                const possibleChars = '01ABCDEFGHIJKLMNOPQRSTUVWXYZéèàùâêîôû';
+                for (let j = 0; j < charCount; j++) {
+                    chars += possibleChars.charAt(Math.floor(Math.random() * possibleChars.length)) + '<br>';
+                }
+                column.innerHTML = chars;
+                rainContainer.appendChild(column);
+            }
+        }
+
+        // 新增：结尾窗口确认功能
+        function endPresentation() {
+            const qualityOpt = document.getElementById('qualityOpt');
+            if (qualityOpt.checked) {
+                alert("Bravo ! La qualité de l'information est plus importante que sa quantité.\n\nFin de la présentation: S'informer au XXIe siècle");
+            } else {
+                alert("Merci ! Fin de la présentation: S'informer au XXIe siècle");
+            }
+        }
+
+    </script>
+</body>
+</html>
